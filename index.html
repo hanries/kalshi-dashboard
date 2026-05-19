@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLB Bet Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;700;800&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0a0c0f;
+  --surface:  #111318;
+  --surface2: #181c24;
+  --border:   #232835;
+  --accent:   #e8f01a;
+  --green:    #1af0a0;
+  --red:      #f03a1a;
+  --blue:     #1aa8f0;
+  --muted:    #4a5168;
+  --text:     #d8dce8;
+  --dim:      #7a8098;
+  --head:     'Barlow Condensed', sans-serif;
+  --mono:     'Space Mono', monospace;
+  --body:     'Barlow', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: 250px 1fr 270px; grid-template-rows: auto 1fr; min-height: 100vh; }
+
+/* Header */
+header {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex; align-items: center; gap: 24px;
+  height: 52px; position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: var(--head); font-weight: 800; font-size: 20px; letter-spacing: .06em; color: var(--accent); text-transform: uppercase; white-space: nowrap; }
+.logo span { color: var(--dim); font-weight: 300; }
+.header-date { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+.btn { background: none; border: 1px solid var(--border); color: var(--dim); font-family: var(--mono); font-size: 10px; padding: 5px 12px; cursor: pointer; transition: all .15s; text-transform: uppercase; letter-spacing: .08em; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.requests-left { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+
+/* Left sidebar */
+.sidebar-left { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; }
+.sidebar-title { font-family: var(--head); font-weight: 700; font-size: 10px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; padding: 14px 14px 8px; border-bottom: 1px solid var(--border); }
+
+/* Game cards */
+.game-card { padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .12s; }
+.game-card:hover, .game-card.active { background: var(--surface2); }
+.game-card.active { border-left: 2px solid var(--accent); }
+.gc-teams { font-family: var(--head); font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 3px; }
+.gc-meta { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-bottom: 4px; }
+.gc-badge { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 2px 6px; border-radius: 2px; }
+.gc-badge.live  { background: rgba(240,58,26,.15); color: var(--red); }
+.gc-badge.sched { background: rgba(232,240,26,.1);  color: var(--accent); }
+.gc-badge.final { background: rgba(74,81,104,.2);   color: var(--muted); }
+.gc-odds { margin-top: 6px; display: flex; gap: 6px; }
+.gc-odd-pill { font-family: var(--mono); font-size: 10px; padding: 2px 7px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+.gc-weather { margin-top: 5px; font-size: 11px; color: var(--dim); }
+.gc-total { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 3px; }
+
+/* Main */
+.main { overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; }
+
+/* Section header */
+.sec-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sec-label { font-family: var(--head); font-weight: 700; font-size: 10px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+.sec-count { font-family: var(--mono); font-size: 10px; color: var(--accent); background: rgba(232,240,26,.1); padding: 2px 7px; border-radius: 2px; }
+.divider { flex: 1; height: 1px; background: var(--border); }
+
+/* Filter bar */
+.filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filter-input { background: var(--surface); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 11px; padding: 6px 10px; width: 200px; outline: none; transition: border-color .15s; }
+.filter-input:focus { border-color: var(--accent); }
+.filter-input::placeholder { color: var(--muted); }
+.chip { background: none; border: 1px solid var(--border); color: var(--dim); font-family: var(--mono); font-size: 10px; padding: 5px 10px; cursor: pointer; transition: all .12s; text-transform: uppercase; letter-spacing: .06em; }
+.chip.active { border-color: var(--accent); color: var(--accent); background: rgba(232,240,26,.07); }
+.chip:hover { border-color: #2e3445; color: var(--text); }
+
+/* Game row (main list) */
+.game-row { background: var(--surface); border: 1px solid var(--border); overflow: hidden; transition: border-color .15s; margin-bottom: 4px; }
+.game-row:hover { border-color: #2e3445; }
+.game-row.expanded { border-color: var(--accent); }
+
+.row-header { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 14px; padding: 13px 16px; cursor: pointer; user-select: none; }
+.row-teams { font-family: var(--head); font-weight: 700; font-size: 17px; color: var(--text); }
+.row-time  { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+.fav-pill { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 2px; white-space: nowrap; }
+.fav-pill.high { background: rgba(26,240,160,.12); color: var(--green); border: 1px solid rgba(26,240,160,.25); }
+.fav-pill.even { background: rgba(232,240,26,.1);  color: var(--accent); border: 1px solid rgba(232,240,26,.2); }
+.fav-pill.none { background: rgba(74,81,104,.15);  color: var(--muted); border: 1px solid var(--border); }
+
+.chevron { color: var(--muted); font-size: 11px; transition: transform .2s; }
+.expanded .chevron { transform: rotate(180deg); }
+
+/* Expanded panel */
+.row-panel { display: none; border-top: 1px solid var(--border); background: var(--bg); }
+.expanded .row-panel { display: block; }
+
+.panel-tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
+.tab-btn { font-family: var(--head); font-weight: 700; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 9px 16px; background: none; border: none; color: var(--dim); cursor: pointer; border-bottom: 2px solid transparent; transition: all .15s; }
+.tab-btn.active, .tab-btn:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+.tab-pane { display: none; padding: 18px; }
+.tab-pane.active { display: block; }
+
+/* Stats grid */
+.stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat-box { background: var(--surface); border: 1px solid var(--border); padding: 11px 13px; }
+.stat-lbl { font-family: var(--mono); font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
+.stat-val { font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--text); }
+.stat-val.g { color: var(--green); }
+.stat-val.y { color: var(--accent); }
+.stat-val.b { color: var(--blue); }
+.stat-val.r { color: var(--red); }
+
+/* Books table */
+.books-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+.books-table th { background: var(--surface); color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.books-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text); }
+.books-table tr:last-child td { border-bottom: none; }
+.books-table tr:hover td { background: var(--surface2); }
+.odds-pos { color: var(--green); }
+.odds-neg { color: var(--red); }
+
+/* Prob bar */
+.prob-wrap { background: var(--surface); border: 1px solid var(--border); padding: 13px; margin-bottom: 14px; }
+.prob-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--dim); margin-bottom: 7px; }
+.prob-track { height: 8px; background: rgba(240,58,26,.2); border-radius: 1px; overflow: hidden; }
+.prob-fill { height: 100%; background: var(--green); border-radius: 1px; transition: width .4s ease; }
+
+/* Stats leaderboard */
+.leaders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.leaders-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.leaders-table th { background: var(--surface); color: var(--dim); font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.leaders-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 11px; }
+.leaders-table tr:last-child td { border-bottom: none; }
+.leaders-table tr:hover td { background: var(--surface2); }
+.player-name { color: var(--text); font-weight: 700; }
+.team-tag { color: var(--dim); font-size: 10px; }
+
+/* News */
+.news-list { display: flex; flex-direction: column; gap: 9px; }
+.news-item { display: flex; gap: 11px; padding: 11px; background: var(--surface); border: 1px solid var(--border); text-decoration: none; transition: border-color .12s; }
+.news-item:hover { border-color: #2e3445; }
+.news-thumb { width: 68px; height: 48px; object-fit: cover; flex-shrink: 0; background: var(--surface2); }
+.news-hl { font-family: var(--head); font-weight: 600; font-size: 14px; color: var(--text); line-height: 1.3; margin-bottom: 3px; }
+.news-desc { font-size: 12px; color: var(--dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news-time { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+/* YouTube */
+.yt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 10px; }
+.yt-card { background: var(--surface); border: 1px solid var(--border); text-decoration: none; display: block; transition: border-color .15s; overflow: hidden; }
+.yt-card:hover { border-color: rgba(232,240,26,.35); }
+.yt-thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; background: var(--surface2); }
+.yt-info { padding: 9px; }
+.yt-title { font-family: var(--head); font-weight: 600; font-size: 13px; color: var(--text); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 3px; }
+.yt-ch { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.yt-search { display: block; text-align: center; padding: 12px; font-family: var(--mono); font-size: 11px; color: var(--accent); text-decoration: none; border: 1px dashed rgba(232,240,26,.3); transition: background .12s; }
+.yt-search:hover { background: rgba(232,240,26,.05); }
+
+/* Right sidebar */
+.sidebar-right { background: var(--surface); border-left: 1px solid var(--border); overflow-y: auto; padding: 0; }
+.nfi { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+.nfi-hl { font-family: var(--head); font-weight: 600; font-size: 13px; color: var(--text); line-height: 1.3; margin-bottom: 3px; text-decoration: none; display: block; }
+.nfi-hl:hover { color: var(--accent); }
+.nfi-time { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+/* States */
+.loading { display: flex; align-items: center; gap: 9px; padding: 28px 14px; color: var(--dim); font-family: var(--mono); font-size: 11px; }
+.spinner { width: 13px; height: 13px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty { padding: 28px; text-align: center; color: var(--dim); font-family: var(--mono); font-size: 11px; }
+.warn-box { background: rgba(240,58,26,.08); border: 1px solid rgba(240,58,26,.25); padding: 14px 16px; font-family: var(--mono); font-size: 11px; color: var(--red); line-height: 1.6; }
+.warn-box a { color: var(--accent); }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Analysis tab */
+.analysis-section-title {
+  font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+  letter-spacing: .12em; color: var(--dim); margin-bottom: 10px;
+}
+.h2h-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+.h2h-table th { background: var(--surface); color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.h2h-table td { padding: 7px 12px; border-bottom: 1px solid var(--border); }
+.h2h-table tr:last-child td { border-bottom: none; }
+.h2h-table tr:hover td { background: var(--surface2); }
+.stat-card-block { background: var(--surface); border: 1px solid var(--border); padding: 14px; }
+.mini-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.mini-stat { background: var(--bg); border: 1px solid var(--border); padding: 8px 10px; }
+
+/* Bet Journal */
+.bj-stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 14px; }
+.bj-stat { background: var(--surface); border: 1px solid var(--border); padding: 12px 14px; }
+
+.bet-entry { background: var(--surface); border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 6px; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+.bet-entry.won  { border-left: 3px solid var(--green); }
+.bet-entry.lost { border-left: 3px solid var(--red); }
+.bet-entry.pending { border-left: 3px solid var(--accent); }
+.bet-game  { font-family: var(--head); font-weight: 700; font-size: 16px; color: var(--text); }
+.bet-pick  { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-top: 2px; }
+.bet-meta  { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 5px; display: flex; gap: 14px; flex-wrap: wrap; }
+.bet-notes { font-size: 12px; color: var(--dim); margin-top: 6px; font-style: italic; }
+.bet-actions { display: flex; gap: 6px; }
+.result-badge { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 2px; }
+.result-badge.won     { background: rgba(26,240,160,.15); color: var(--green); }
+.result-badge.lost    { background: rgba(240,58,26,.15);  color: var(--red); }
+.result-badge.pending { background: rgba(232,240,26,.1);  color: var(--accent); }
+
+/* Modals */
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-field label { font-family: var(--mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; display: block; margin-bottom: 5px; }
+.modal-input { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 8px 10px; outline: none; transition: border-color .15s; resize: vertical; }
+.modal-input:focus { border-color: var(--accent); }
+
+/* Kalshi market list */
+.kalshi-list { display: flex; flex-direction: column; gap: 6px; }
+.kalshi-item { background: var(--surface2); border: 1px solid var(--border); padding: 12px 14px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; }
+.kalshi-title { font-family: var(--head); font-weight: 600; font-size: 14px; color: var(--text); }
+.kalshi-ticker { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- Header -->
+<header>
+  <div class="logo">MLB <span>Bet</span> Hub</div>
+  <div class="header-date" id="hDate"></div>
+  <div class="header-right">
+    <span class="requests-left" id="reqLeft"></span>
+    <div class="dot"></div>
+    <button class="btn" onclick="loadAll()">↻ Refresh</button>
+  </div>
+</header>
+
+<!-- Left sidebar: today's games -->
+<aside class="sidebar-left">
+  <div class="sidebar-title">Today's Games</div>
+  <div id="gamesList"><div class="loading"><div class="spinner"></div>Loading…</div></div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- Filter bar -->
+  <div class="filter-bar">
+    <input class="filter-input" id="searchQ" placeholder="Search team or matchup…" oninput="filterGames()">
+    <button class="chip active" onclick="setChip('all',this)">All</button>
+    <button class="chip" onclick="setChip('fav',this)">Big Fav (&gt;65%)</button>
+    <button class="chip" onclick="setChip('close',this)">Close Game</button>
+    <button class="chip" onclick="setChip('highO',this)">High Over</button>
+  </div>
+
+  <!-- Games / odds list -->
+  <div>
+    <div class="sec-hd">
+      <span class="sec-label">Today's MLB Games + Sharp Lines</span>
+      <span class="sec-count" id="gameCount">—</span>
+      <div class="divider"></div>
+    </div>
+    <div id="gameRows"><div class="loading"><div class="spinner"></div>Fetching odds from The Odds API…</div></div>
+  </div>
+
+  <!-- Bet Journal -->
+  <div>
+    <div class="sec-hd">
+      <span class="sec-label">📒 Bet Journal</span>
+      <span class="sec-count" id="betJournalCount">—</span>
+      <div class="divider"></div>
+      <button class="btn" onclick="openBetModal()">+ Log Bet</button>
+    </div>
+    <div class="bj-stats" id="bjStats"></div>
+    <div class="filter-bar" style="margin-bottom:12px">
+      <button class="chip active" onclick="setBJFilter('all',this)">All</button>
+      <button class="chip" onclick="setBJFilter('pending',this)">Pending</button>
+      <button class="chip" onclick="setBJFilter('won',this)">Won</button>
+      <button class="chip" onclick="setBJFilter('lost',this)">Lost</button>
+    </div>
+    <div id="betJournalList"><div class="loading"><div class="spinner"></div>Loading bets…</div></div>
+  </div>
+
+</main>
+
+<!-- Log Bet Modal -->
+<div id="betModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--border);width:500px;max-width:96vw;padding:24px;position:relative">
+    <div style="font-family:var(--head);font-weight:800;font-size:20px;color:var(--accent);margin-bottom:18px">📒 Log a Bet</div>
+    <div class="modal-grid">
+      <div class="modal-field"><label>Date</label><input type="date" id="mDate" class="modal-input"></div>
+      <div class="modal-field"><label>Bet Type</label>
+        <select id="mType" class="modal-input">
+          <option value="moneyline">Moneyline</option>
+          <option value="runline">Run Line</option>
+          <option value="total">Over/Under</option>
+          <option value="prop">Prop</option>
+        </select>
+      </div>
+      <div class="modal-field" style="grid-column:1/-1"><label>Game / Matchup</label><input type="text" id="mGame" class="modal-input" placeholder="e.g. Dodgers @ Giants"></div>
+      <div class="modal-field" style="grid-column:1/-1"><label>Your Pick</label><input type="text" id="mPick" class="modal-input" placeholder="e.g. Dodgers ML, Over 8.5"></div>
+      <div class="modal-field"><label>Odds (American)</label><input type="text" id="mOdds" class="modal-input" placeholder="-150 or +230"></div>
+      <div class="modal-field"><label>Stake ($)</label><input type="number" id="mStake" class="modal-input" placeholder="100"></div>
+      <div class="modal-field"><label>Kalshi YES Price</label><input type="text" id="mKalshi" class="modal-input" placeholder="e.g. $0.62"></div>
+      <div class="modal-field"><label>Result</label>
+        <select id="mResult" class="modal-input">
+          <option value="pending">Pending</option>
+          <option value="won">Won</option>
+          <option value="lost">Lost</option>
+        </select>
+      </div>
+      <div class="modal-field" style="grid-column:1/-1"><label>Notes / Your Edge</label><textarea id="mNotes" class="modal-input" rows="3" placeholder="Why are you making this bet? What's your edge?"></textarea></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px;justify-content:flex-end">
+      <button class="btn" onclick="closeBetModal()">Cancel</button>
+      <button class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="saveBet()">Save Bet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Result Modal -->
+<div id="editModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--border);width:400px;max-width:96vw;padding:24px">
+    <div style="font-family:var(--head);font-weight:800;font-size:20px;color:var(--accent);margin-bottom:18px">Update Result</div>
+    <input type="hidden" id="eBetId">
+    <div class="modal-field" style="margin-bottom:12px"><label>Result</label>
+      <select id="eResult" class="modal-input">
+        <option value="pending">Pending</option>
+        <option value="won">Won</option>
+        <option value="lost">Lost</option>
+      </select>
+    </div>
+    <div class="modal-field" style="margin-bottom:12px"><label>Payout ($)</label><input type="number" id="ePayout" class="modal-input" placeholder="0"></div>
+    <div class="modal-field" style="margin-bottom:18px"><label>Notes</label><textarea id="eNotes" class="modal-input" rows="2"></textarea></div>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" onclick="closeEditModal()">Cancel</button>
+      <button class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="updateBet()">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Right sidebar: news -->
+<aside class="sidebar-right">
+  <div class="sidebar-title" style="padding:14px 14px 8px">MLB News Feed</div>
+  <div id="newsFeed"><div class="loading"><div class="spinner"></div></div></div>
+</aside>
+
+</div><!-- /layout -->
+
+<script>
+let allGames   = [];   // from Odds API
+let espnGames  = [];   // from ESPN
+let allNews    = [];
+let activeChip = 'all';
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('hDate').textContent =
+    new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  loadAll();
+});
+
+function loadAll() {
+  loadEspnGames();
+  loadOddsMarkets();
+  loadNews();
+  loadBetJournal();
+}
+
+// ── ESPN games (sidebar) ──────────────────────────────────────────────────────
+async function loadEspnGames() {
+  try {
+    const r = await fetch('/api/games');
+    espnGames = await r.json();
+    renderSidebarGames();
+  } catch(e) {
+    document.getElementById('gamesList').innerHTML = `<div class="empty">No games data</div>`;
+  }
+}
+
+function renderSidebarGames() {
+  const el = document.getElementById('gamesList');
+  if (!espnGames.length) { el.innerHTML = `<div class="empty">No games today</div>`; return; }
+  el.innerHTML = espnGames.map(g => {
+    const sc = g.completed ? 'final' : (g.status.toLowerCase().includes('progress') ? 'live' : 'sched');
+    const score = (sc === 'final' || sc === 'live') ? `${g.away_score}–${g.home_score}` : fmtTime(g.date);
+    // find matching odds game
+    const og = allGames.find(o =>
+      o.home_team.toLowerCase().includes(g.home_abbr.toLowerCase()) ||
+      o.away_team.toLowerCase().includes(g.away_abbr.toLowerCase()) ||
+      o.home_team.toLowerCase().includes(g.home_team.split(' ').pop().toLowerCase())
+    );
+    const oddsHtml = og ? `
+      <div class="gc-odds">
+        <span class="gc-odd-pill">${g.away_abbr} ${fmtOdds(og.best_away_odds)}</span>
+        <span class="gc-odd-pill">${g.home_abbr} ${fmtOdds(og.best_home_odds)}</span>
+      </div>
+      ${og.consensus_total ? `<div class="gc-total">O/U: ${og.consensus_total}</div>` : ''}
+    ` : '';
+    const wx = g.weather_temp ? `<div class="gc-weather">🌡 ${g.weather_temp}° ${g.weather_cond}${g.weather_wind ? ' · 💨 '+g.weather_wind : ''}</div>` : '';
+    const pitchers = g.away_pitcher || g.home_pitcher
+      ? `<div style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:4px">⚾ ${(g.away_pitcher||'TBD').split(' ').pop()} vs ${(g.home_pitcher||'TBD').split(' ').pop()}</div>`
+      : '';
+    return `
+    <div class="game-card" onclick="scrollToGame('${g.home_abbr}','${g.away_abbr}')">
+      <div class="gc-teams">${g.away_abbr} @ ${g.home_abbr}</div>
+      <div class="gc-meta">${g.venue||'—'} &nbsp;·&nbsp; ${g.home_record||''}</div>
+      <span class="gc-badge ${sc}">${sc==='sched' ? score : g.status}</span>
+      ${sc!=='sched' ? `<div class="gc-meta" style="margin-top:3px">${score}</div>` : ''}
+      ${pitchers}
+      ${oddsHtml}${wx}
+    </div>`;
+  }).join('');
+}
+
+// ── Odds API (main list) ──────────────────────────────────────────────────────
+async function loadOddsMarkets() {
+  const el = document.getElementById('gameRows');
+  try {
+    const r    = await fetch('/api/markets');
+    const data = await r.json();
+
+    // Show requests remaining if header info returned
+    if (data.requests_remaining !== undefined) {
+      document.getElementById('reqLeft').textContent = `${data.requests_remaining} req left`;
+    }
+
+    if (data.error === 'no_key') {
+      el.innerHTML = `<div class="warn-box">
+        ⚠ Odds API key not set.<br>
+        Open <strong>server.py</strong> and paste your key into <code>ODDS_API_KEY = "..."</code><br>
+        Get a free key at <a href="https://the-odds-api.com" target="_blank">the-odds-api.com</a> (25 req/day free)
+      </div>`;
+      return;
+    }
+    if (data.error) {
+      el.innerHTML = `<div class="warn-box">⚠ Could not fetch odds. Check your API key and restart server.py.</div>`;
+      return;
+    }
+
+    allGames = data.games || [];
+    renderSidebarGames(); // refresh sidebar with odds
+    renderGameRows(allGames);
+  } catch(e) {
+    el.innerHTML = `<div class="warn-box">⚠ Could not reach server. Is server.py running?</div>`;
+  }
+}
+
+function renderGameRows(games) {
+  document.getElementById('gameCount').textContent = `${games.length} games`;
+  if (!games.length) {
+    document.getElementById('gameRows').innerHTML = `<div class="empty">No games found</div>`;
+    return;
+  }
+
+  // Merge ESPN pitcher data into odds games by matching team names
+  games = games.map(g => {
+    const espn = espnGames.find(e =>
+      e.home_team.toLowerCase().includes(g.home_team.toLowerCase().split(' ').pop()) ||
+      g.home_team.toLowerCase().includes(e.home_team.toLowerCase().split(' ').pop())
+    );
+    if (espn) {
+      g.away_pitcher       = espn.away_pitcher;
+      g.home_pitcher       = espn.home_pitcher;
+      g.away_pitcher_stats = espn.away_pitcher_stats;
+      g.home_pitcher_stats = espn.home_pitcher_stats;
+    }
+    return g;
+  });
+  document.getElementById('gameRows').innerHTML = games.map((g, i) => {
+    const favTeam  = (g.home_implied||0) >= (g.away_implied||0) ? g.home_team : g.away_team;
+    const favProb  = Math.max(g.home_implied||0, g.away_implied||0);
+    const pillCls  = favProb >= 65 ? 'high' : favProb >= 52 ? 'even' : 'none';
+    const pillTxt  = favProb ? `${favTeam.split(' ').pop()} ${favProb}%` : 'Even';
+    const timeStr  = g.commence_time ? fmtTime(g.commence_time) : '—';
+
+    // Pitcher line
+    const pitcherLine = (g.away_pitcher || g.home_pitcher)
+      ? `<div style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-top:3px">
+           ⚾ ${g.away_pitcher||'TBD'} <span style="color:var(--muted)">vs</span> ${g.home_pitcher||'TBD'}
+         </div>`
+      : '';
+
+    return `
+    <div class="game-row" id="grow-${i}" data-home="${g.home_team}" data-away="${g.away_team}"
+         data-game='${JSON.stringify(g).replace(/'/g,"&#39;")}'
+         data-prob="${favProb}" data-total="${g.consensus_total||0}">
+      <div class="row-header" onclick="toggleRow(${i})">
+        <div>
+          <div class="row-teams">${g.away_team} @ ${g.home_team}</div>
+          <div class="row-time">${timeStr}${g.consensus_total ? ' &nbsp;·&nbsp; O/U ' + g.consensus_total : ''}</div>
+          ${pitcherLine}
+        </div>
+        <div class="fav-pill ${pillCls}">${pillTxt}</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--dim);white-space:nowrap">
+          ${Object.keys(g.books||{}).length} books
+        </div>
+        <div class="chevron">▼</div>
+      </div>
+      <div class="row-panel">
+        <div class="panel-tabs">
+          <button class="tab-btn active" onclick="switchTab(event,${i},'odds')">📈 Odds</button>
+          <button class="tab-btn" onclick="switchTab(event,${i},'kalshi')">🟢 Kalshi</button>
+          <button class="tab-btn" onclick="switchTab(event,${i},'analysis')">🔬 Analysis</button>
+          <button class="tab-btn" onclick="switchTab(event,${i},'news')">📰 News</button>
+          <button class="tab-btn" onclick="switchTab(event,${i},'youtube')">▶ YouTube</button>
+        </div>
+        <div class="tab-pane active" id="tp-odds-${i}">
+          ${renderOddsPane(g)}
+        </div>
+        <div class="tab-pane" id="tp-kalshi-${i}">
+          <div id="kalshi-${i}"><div class="loading"><div class="spinner"></div>Loading Kalshi markets…</div></div>
+        </div>
+        <div class="tab-pane" id="tp-analysis-${i}">
+          <div id="analysis-${i}"><div class="loading"><div class="spinner"></div>Loading team data…</div></div>
+        </div>
+        <div class="tab-pane" id="tp-news-${i}">
+          <div class="news-list" id="news-${i}"><div class="loading"><div class="spinner"></div>Loading news…</div></div>
+        </div>
+        <div class="tab-pane" id="tp-youtube-${i}">
+          <div id="yt-${i}"><div class="loading"><div class="spinner"></div>Loading videos…</div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderOddsPane(g) {
+  const homeProb = g.home_implied || 0;
+  const awayProb = g.away_implied || 0;
+
+  // ── Pitcher cards ──
+  function pitcherCard(name, stats, label) {
+    if (!name || name === 'TBD') return `
+      <div class="stat-box" style="grid-column:span 1">
+        <div class="stat-lbl">${label}</div>
+        <div style="font-family:var(--head);font-weight:700;font-size:15px;color:var(--muted)">TBD</div>
+      </div>`;
+    const s = stats || {};
+    const eraColor = parseFloat(s.era) < 3.5 ? 'var(--green)' : parseFloat(s.era) < 4.5 ? 'var(--accent)' : 'var(--red)';
+    const whipColor = parseFloat(s.whip) < 1.2 ? 'var(--green)' : parseFloat(s.whip) < 1.4 ? 'var(--accent)' : 'var(--red)';
+    return `
+      <div class="stat-box">
+        <div class="stat-lbl">${label}</div>
+        <div style="font-family:var(--head);font-weight:800;font-size:16px;color:var(--text);margin-bottom:8px">${name}</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+          <div><div class="stat-lbl">ERA</div><div style="font-family:var(--mono);font-size:14px;font-weight:700;color:${eraColor}">${s.era||'—'}</div></div>
+          <div><div class="stat-lbl">WHIP</div><div style="font-family:var(--mono);font-size:14px;font-weight:700;color:${whipColor}">${s.whip||'—'}</div></div>
+          <div><div class="stat-lbl">K/9</div><div style="font-family:var(--mono);font-size:14px;color:var(--text)">${s.k9||'—'}</div></div>
+          <div><div class="stat-lbl">BB/9</div><div style="font-family:var(--mono);font-size:14px;color:var(--text)">${s.bb9||'—'}</div></div>
+          <div><div class="stat-lbl">IP</div><div style="font-family:var(--mono);font-size:12px;color:var(--dim)">${s.ip||'—'}</div></div>
+          <div><div class="stat-lbl">W-L</div><div style="font-family:var(--mono);font-size:12px;color:var(--dim)">${s.wins!==undefined?s.wins+'-'+s.losses:'—'}</div></div>
+          <div><div class="stat-lbl">SO</div><div style="font-family:var(--mono);font-size:12px;color:var(--dim)">${s.so||'—'}</div></div>
+          <div><div class="stat-lbl">HR/9</div><div style="font-family:var(--mono);font-size:12px;color:var(--dim)">${s.hr9||'—'}</div></div>
+        </div>
+      </div>`;
+  }
+
+  const pitcherHtml = (g.away_pitcher || g.home_pitcher) ? `
+    <div style="margin-bottom:14px">
+      <div class="analysis-section-title">⚾ Starting Pitchers</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        ${pitcherCard(g.away_pitcher, g.away_pitcher_stats, g.away_team.split(' ').slice(-2).join(' ') + ' (Away)')}
+        ${pitcherCard(g.home_pitcher, g.home_pitcher_stats, g.home_team.split(' ').slice(-2).join(' ') + ' (Home)')}
+      </div>
+    </div>` : '';
+
+  // ── Stats row ──
+  const statsHtml = `
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-lbl">Home Implied</div><div class="stat-val g">${homeProb ? homeProb+'%' : '—'}</div></div>
+    <div class="stat-box"><div class="stat-lbl">Away Implied</div><div class="stat-val b">${awayProb ? awayProb+'%' : '—'}</div></div>
+    <div class="stat-box"><div class="stat-lbl">Best Home ML</div><div class="stat-val ${(g.best_home_odds||0)>0?'g':'r'}">${fmtOdds(g.best_home_odds)}</div></div>
+    <div class="stat-box"><div class="stat-lbl">Best Away ML</div><div class="stat-val ${(g.best_away_odds||0)>0?'g':'r'}">${fmtOdds(g.best_away_odds)}</div></div>
+    <div class="stat-box"><div class="stat-lbl">O/U Total</div><div class="stat-val y">${g.consensus_total || '—'}</div></div>
+  </div>`;
+
+  // Prob bar
+  const barW = homeProb || 50;
+  const probHtml = homeProb ? `
+  <div class="prob-wrap">
+    <div class="prob-labels">
+      <span>${g.away_team.split(' ').pop()} ${awayProb}%</span>
+      <span>Win Probability</span>
+      <span>${homeProb}% ${g.home_team.split(' ').pop()}</span>
+    </div>
+    <div class="prob-track"><div class="prob-fill" style="width:${barW}%"></div></div>
+  </div>` : '';
+
+  // Books table
+  const books = g.books || {};
+  const booksHtml = Object.keys(books).length ? `
+  <table class="books-table">
+    <thead><tr><th>Book</th><th>${g.away_team.split(' ').pop()}</th><th>${g.home_team.split(' ').pop()}</th></tr></thead>
+    <tbody>
+      ${Object.entries(books).map(([book, odds]) => `
+        <tr>
+          <td>${book}</td>
+          <td class="${(odds.away||0)>0?'odds-pos':'odds-neg'}">${fmtOdds(odds.away)}</td>
+          <td class="${(odds.home||0)>0?'odds-pos':'odds-neg'}">${fmtOdds(odds.home)}</td>
+        </tr>`).join('')}
+    </tbody>
+  </table>` : '<div class="empty">No book data</div>';
+
+  // Line spread note
+  const sharpNote = g.line_spread > 10
+    ? `<div style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--accent)">⚡ ${g.line_spread}-point spread across books — possible sharp action</div>`
+    : '';
+
+  return pitcherHtml + statsHtml + probHtml + booksHtml + sharpNote;
+}
+
+// ── Baseball Savant ───────────────────────────────────────────────────────────
+async function loadPitchers() {
+  const el = document.getElementById('pitcherTable');
+  try {
+    const r = await fetch('/api/pitchers');
+    const d = await r.json();
+    if (!d.length) { el.innerHTML = `<div class="empty">No data</div>`; return; }
+    el.innerHTML = `<table class="leaders-table">
+      <thead><tr><th>Pitcher</th><th>Team</th><th>ERA</th><th>WHIP</th><th>SO</th><th>IP</th></tr></thead>
+      <tbody>${d.slice(0,15).map(p => `
+        <tr>
+          <td class="player-name">${p.name}</td>
+          <td class="team-tag">${p.team}</td>
+          <td>${p.era||'—'}</td>
+          <td>${p.whip||'—'}</td>
+          <td style="color:var(--green)">${p.so||'—'}</td>
+          <td>${p.ip||'—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+  } catch(e) {
+    el.innerHTML = `<div class="empty">Savant unavailable</div>`;
+  }
+}
+
+async function loadBatters() {
+  const el = document.getElementById('batterTable');
+  try {
+    const r = await fetch('/api/batters');
+    const d = await r.json();
+    if (!d.length) { el.innerHTML = `<div class="empty">No data</div>`; return; }
+    el.innerHTML = `<table class="leaders-table">
+      <thead><tr><th>Batter</th><th>Team</th><th>AVG</th><th>OPS</th><th>HR</th><th>RBI</th></tr></thead>
+      <tbody>${d.slice(0,15).map(b => `
+        <tr>
+          <td class="player-name">${b.name}</td>
+          <td class="team-tag">${b.team}</td>
+          <td>${b.avg||'—'}</td>
+          <td style="color:var(--green)">${b.ops||'—'}</td>
+          <td>${b.hr||'—'}</td>
+          <td>${b.rbi||'—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+  } catch(e) {
+    el.innerHTML = `<div class="empty">Savant unavailable</div>`;
+  }
+}
+
+// ── News ──────────────────────────────────────────────────────────────────────
+async function loadNews() {
+  try {
+    const r = await fetch('/api/news');
+    allNews = await r.json();
+    // sidebar
+    document.getElementById('newsFeed').innerHTML = allNews.map(n => `
+      <div class="nfi">
+        <a class="nfi-hl" href="${n.link}" target="_blank">${n.headline}</a>
+        <div class="nfi-time">${n.published ? new Date(n.published).toLocaleString() : ''}</div>
+      </div>`).join('');
+  } catch(e) {
+    document.getElementById('newsFeed').innerHTML = `<div class="empty">No news</div>`;
+  }
+}
+
+function loadNewsForRow(i) {
+  const el = document.getElementById(`news-${i}`);
+  if (!el || el.dataset.loaded) return;
+  el.dataset.loaded = '1';
+  const row   = document.getElementById(`grow-${i}`);
+  const home  = row.dataset.home.toLowerCase();
+  const away  = row.dataset.away.toLowerCase();
+  const homeW = home.split(' ').pop();
+  const awayW = away.split(' ').pop();
+  const rel   = allNews.filter(n => {
+    const b = (n.headline+' '+(n.description||'')).toLowerCase();
+    return b.includes(homeW) || b.includes(awayW);
+  });
+  const items = rel.length ? rel : allNews.slice(0,5);
+  el.innerHTML = items.slice(0,6).map(n => `
+    <a class="news-item" href="${n.link}" target="_blank">
+      ${n.image ? `<img class="news-thumb" src="${n.image}" onerror="this.style.display='none'" alt="">` : ''}
+      <div>
+        <div class="news-hl">${n.headline}</div>
+        <div class="news-desc">${n.description||''}</div>
+        <div class="news-time">${n.published ? new Date(n.published).toLocaleString() : ''}</div>
+      </div>
+    </a>`).join('');
+}
+
+// ── YouTube ───────────────────────────────────────────────────────────────────
+async function loadYtForRow(i) {
+  const el = document.getElementById(`yt-${i}`);
+  if (!el || el.dataset.loaded) return;
+  el.dataset.loaded = '1';
+  const row  = document.getElementById(`grow-${i}`);
+  const q    = encodeURIComponent(`${row.dataset.away} ${row.dataset.home}`);
+  const sUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent('MLB '+row.dataset.away+' '+row.dataset.home+' picks today')}`;
+  try {
+    const r    = await fetch(`/api/youtube?q=${q}`);
+    const vids = await r.json();
+    const real = vids.filter(v => v.id);
+    el.innerHTML = (real.length ? `<div class="yt-grid">${real.map(v=>`
+      <a class="yt-card" href="${v.url}" target="_blank">
+        <img class="yt-thumb" src="${v.thumbnail}" onerror="this.src=''" alt="">
+        <div class="yt-info"><div class="yt-title">${v.title}</div><div class="yt-ch">${v.channel}</div></div>
+      </a>`).join('')}</div>` : '') +
+    `<a class="yt-search" href="${sUrl}" target="_blank">🔍 Search all YouTube videos for this matchup ↗</a>`;
+  } catch(e) {
+    el.innerHTML = `<a class="yt-search" href="${sUrl}" target="_blank">🔍 Search YouTube for this matchup ↗</a>`;
+  }
+}
+
+// ── Toggle / tabs ─────────────────────────────────────────────────────────────
+function toggleRow(i) {
+  const row = document.getElementById(`grow-${i}`);
+  const was = row.classList.contains('expanded');
+  document.querySelectorAll('.game-row.expanded').forEach(r => r.classList.remove('expanded'));
+  if (!was) {
+    row.classList.add('expanded');
+    loadNewsForRow(i);
+    loadYtForRow(i);
+    loadAnalysisForRow(i);
+  }
+}
+
+// ── Filters ───────────────────────────────────────────────────────────────────
+function setChip(f, btn) {
+  activeChip = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  filterGames();
+}
+
+function filterGames() {
+  const q = document.getElementById('searchQ').value.toLowerCase();
+  let filtered = allGames.filter(g => {
+    const blob = (g.home_team+' '+g.away_team).toLowerCase();
+    return !q || blob.includes(q);
+  });
+  if (activeChip === 'fav')   filtered = filtered.filter(g => Math.max(g.home_implied||0,g.away_implied||0) >= 65);
+  if (activeChip === 'close') filtered = filtered.filter(g => {
+    const diff = Math.abs((g.home_implied||50)-(g.away_implied||50));
+    return diff <= 8;
+  });
+  if (activeChip === 'highO') filtered = [...filtered].sort((a,b) => (b.consensus_total||0)-(a.consensus_total||0));
+  renderGameRows(filtered);
+}
+
+function scrollToGame(homeAbbr, awayAbbr) {
+  document.getElementById('searchQ').value = homeAbbr;
+  filterGames();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function fmtOdds(n) {
+  if (n === null || n === undefined) return '—';
+  return n > 0 ? '+'+n : String(n);
+}
+
+function fmtTime(str) {
+  if (!str) return '—';
+  try { return new Date(str).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'}); }
+  catch { return str; }
+}
+// ── Analysis tab ──────────────────────────────────────────────────────────────
+async function loadAnalysisForRow(i) {
+  const el = document.getElementById(`analysis-${i}`);
+  if (!el || el.dataset.loaded) return;
+  el.dataset.loaded = '1';
+  const row  = document.getElementById(`grow-${i}`);
+  const home = row.dataset.home;
+  const away = row.dataset.away;
+  try {
+    const res  = await fetch(`/api/matchup_analysis?home=${encodeURIComponent(home)}&away=${encodeURIComponent(away)}`);
+    const data = await res.json();
+    if (data.error) { el.innerHTML = `<div class="empty">Could not load team data: ${data.error}</div>`; return; }
+    el.innerHTML = renderAnalysisPane(data);
+  } catch(e) {
+    el.innerHTML = `<div class="empty">Could not load team data</div>`;
+  }
+}
+
+function renderAnalysisPane(d) {
+  const h = d.home, a = d.away;
+  const hS = h.season || {}, aS = a.season || {};
+  const homeShort = h.name.split(' ').pop();
+  const awayShort = a.name.split(' ').pop();
+
+  function statRow(label, hVal, aVal, higherIsBetter = true) {
+    const hN = parseFloat(hVal), aN = parseFloat(aVal);
+    const hWin = !isNaN(hN) && !isNaN(aN) && (higherIsBetter ? hN > aN : hN < aN);
+    const aWin = !isNaN(hN) && !isNaN(aN) && (higherIsBetter ? aN > hN : aN < hN);
+    return `<tr>
+      <td style="color:${hWin?'var(--green)':'var(--text)'};font-weight:${hWin?700:400}">${hVal||'—'}</td>
+      <td style="color:var(--dim);text-align:center;font-size:11px;padding:7px 6px">${label}</td>
+      <td style="color:${aWin?'var(--green)':'var(--text)'};font-weight:${aWin?700:400};text-align:right">${aVal||'—'}</td>
+    </tr>`;
+  }
+
+  function last5Table(games, teamName) {
+    if (!games.length) return '<div class="empty" style="padding:12px">No recent games found</div>';
+    const rows = games.map(function(g) {
+      const won    = g.winner === teamName;
+      const isHome = g.home === teamName;
+      const opp    = isHome ? g.away : g.home;
+      const score  = isHome
+        ? (g.home_score + '\u2013' + g.away_score)
+        : (g.away_score + '\u2013' + g.home_score);
+      const oppShort = opp.split(' ').slice(-2).join(' ');
+      const loc    = isHome ? 'vs' : '@';
+      const color  = won ? 'var(--green)' : 'var(--red)';
+      const result = won ? 'W' : 'L';
+      return '<tr>'
+        + '<td style="font-family:var(--mono);font-size:10px;color:var(--dim)">' + g.date + '</td>'
+        + '<td>' + loc + ' ' + oppShort + '</td>'
+        + '<td style="font-family:var(--mono);color:var(--accent)">' + score + '</td>'
+        + '<td style="color:' + color + ';font-weight:700">' + result + '</td>'
+        + '</tr>';
+    }).join('');
+    return '<table class="books-table">'
+      + '<thead><tr><th>Date</th><th>Matchup</th><th>Score</th><th>Result</th></tr></thead>'
+      + '<tbody>' + rows + '</tbody></table>';
+  }
+
+  function h2hTable(games) {
+    if (!games.length) return `<div class="empty" style="padding:12px">No matchups between these teams yet this season</div>`;
+    return `<table class="books-table">
+      <thead><tr><th>Date</th><th>Away</th><th>Score</th><th>Home</th><th>Winner</th></tr></thead>
+      <tbody>${games.map(g => `<tr>
+        <td style="font-family:var(--mono);font-size:10px;color:var(--dim)">${g.date}</td>
+        <td>${g.away.split(' ').slice(-2).join(' ')}</td>
+        <td style="font-family:var(--mono);color:var(--accent)">${g.away_score}–${g.home_score}</td>
+        <td>${g.home.split(' ').slice(-2).join(' ')}</td>
+        <td style="color:var(--green);font-weight:700">${g.winner.split(' ').pop()}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  return `
+  <!-- Season stats H2H -->
+  <div style="margin-bottom:20px">
+    <div class="analysis-section-title">📊 2025 Season Stats</div>
+    <table class="h2h-table">
+      <thead><tr>
+        <th style="text-align:left">${homeShort} (Home)</th>
+        <th style="text-align:center;color:var(--dim)">Stat</th>
+        <th style="text-align:right">${awayShort} (Away)</th>
+      </tr></thead>
+      <tbody>
+        ${statRow('W – L',       `${hS.wins||0}–${hS.losses||0}`,  `${aS.wins||0}–${aS.losses||0}`)}
+        ${statRow('Last 10',     hS.last10,   aS.last10)}
+        ${statRow('Streak',      hS.streak,   aS.streak)}
+        ${statRow('Div Rank',    h.divisionRank, a.divisionRank, false)}
+        ${statRow('RS/G',        hS.runsPerGame,        aS.runsPerGame)}
+        ${statRow('RA/G',        hS.runsAllowedPerGame, aS.runsAllowedPerGame, false)}
+        ${statRow('Team AVG',    hS.avg,      aS.avg)}
+        ${statRow('Team OPS',    hS.ops,      aS.ops)}
+        ${statRow('HR',          hS.hr,       aS.hr)}
+        ${statRow('ERA',         hS.era,      aS.era,  false)}
+        ${statRow('WHIP',        hS.whip,     aS.whip, false)}
+        ${statRow('K/9',         hS.k9,       aS.k9)}
+        ${statRow('Home Rec',    hS.homeWinPct, aS.awayWinPct)}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- H2H this season -->
+  <div style="margin-bottom:20px">
+    <div class="analysis-section-title">⚔️ Head-to-Head This Season (${homeShort} vs ${awayShort})</div>
+    ${h2hTable(d.h2h || [])}
+  </div>
+
+  <!-- Last 5 games each team -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+    <div>
+      <div class="analysis-section-title">🏠 ${h.name.split(' ').slice(-2).join(' ')} — Last 5 Games</div>
+      ${last5Table(h.last5 || [], h.name)}
+    </div>
+    <div>
+      <div class="analysis-section-title">✈️ ${a.name.split(' ').slice(-2).join(' ')} — Last 5 Games</div>
+      ${last5Table(a.last5 || [], a.name)}
+    </div>
+  </div>
+
+  <!-- Standings cards -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="stat-card-block">
+      <div class="analysis-section-title">${h.name.split(' ').slice(-2).join(' ')} — Standings</div>
+      <div class="mini-stat-grid">
+        <div class="mini-stat"><div class="stat-lbl">Div Rank</div><div class="stat-val y">${h.divisionRank}</div></div>
+        <div class="mini-stat"><div class="stat-lbl">League</div><div class="stat-val">${h.leagueRank}</div></div>
+        <div class="mini-stat"><div class="stat-lbl">GB</div><div class="stat-val">${h.gamesBack}</div></div>
+        <div class="mini-stat"><div class="stat-lbl">Division</div><div class="stat-val" style="font-size:10px">${h.division}</div></div>
+      </div>
+    </div>
+    <div class="stat-card-block">
+      <div class="analysis-section-title">${a.name.split(' ').slice(-2).join(' ')} — Standings</div>
+      <div class="mini-stat-grid">
+        <div class="mini-stat"><div class="stat-lbl">Div Rank</div><div class="stat-val y">${a.divisionRank}</div></div>
+        <div class="mini-stat"><div class="stat-lbl">League</div><div class="stat-val">${a.leagueRank}</div></div>
+        <div class="mini-stat"><div class="stat-lbl">GB</div><div class="stat-val">${a.gamesBack}</div></div>
+        <div class="mini-stat"><div class="stat-lbl">Division</div><div class="stat-val" style="font-size:10px">${a.division}</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function pct(w, l) {
+  const wn = parseInt(w), ln = parseInt(l);
+  if (isNaN(wn) || isNaN(ln) || wn+ln === 0) return '—';
+  return (wn/(wn+ln)).toFixed(3).replace(/^0/, '');
+}
+function wl(w, l) { return (w && l) ? `${w}–${l}` : '—'; }
+// ── Kalshi tab ────────────────────────────────────────────────────────────────
+let kalshiMarkets = null; // cache so we only fetch once per session
+
+async function loadKalshiForRow(i) {
+  const el = document.getElementById(`kalshi-${i}`);
+  if (!el || el.dataset.loaded) return;
+  el.dataset.loaded = '1';
+
+  // Fetch once, cache
+  if (!kalshiMarkets) {
+    const r = await fetch('/api/kalshi');
+    kalshiMarkets = await r.json();
+  }
+
+  if (kalshiMarkets.error === 'no_key') {
+    el.innerHTML = `<div class="warn-box">
+      ⚠ Kalshi API key not set.<br>
+      Open <strong>server.py</strong> and paste your key into <code>KALSHI_API_KEY = "..."</code><br>
+      Get it at <a href="https://kalshi.com/account/profile" target="_blank">kalshi.com → Profile → API Keys</a>
+    </div>`;
+    return;
+  }
+  if (kalshiMarkets.error === 'no_game_markets') {
+    el.innerHTML = `<div class="empty">
+      No single-game markets found on Kalshi right now.<br>
+      <a href="https://kalshi.com/markets/sports" target="_blank" style="color:var(--accent)">Browse Kalshi sports markets ↗</a>
+    </div>`;
+    return;
+  }
+  if (kalshiMarkets.error) {
+    el.innerHTML = `<div class="warn-box">⚠ Kalshi error: ${kalshiMarkets.error}</div>`;
+    return;
+  }
+
+  const row  = document.getElementById(`grow-${i}`);
+  const home = row.dataset.home.toLowerCase();
+  const away = row.dataset.away.toLowerCase();
+
+  // Extract last word of each team name (e.g. "Los Angeles Dodgers" -> "dodgers")
+  const homeWords = home.split(' ');
+  const awayWords = away.split(' ');
+
+  // Try matching on any word in the team name (city or nickname)
+  function teamMatches(title, teamWords) {
+    const t = title.toLowerCase();
+    return teamWords.some(w => w.length > 3 && t.includes(w));
+  }
+
+  // Find the two markets for this specific game (one per team)
+  const homeMarket = (kalshiMarkets.markets || []).find(m => teamMatches(m.title, homeWords));
+  const awayMarket = (kalshiMarkets.markets || []).find(m => teamMatches(m.title, awayWords));
+
+  if (!homeMarket && !awayMarket) {
+    el.innerHTML = `<div class="empty">
+      No Kalshi market found for this game yet.<br>
+      <a href="https://kalshi.com/markets/kxmlb" target="_blank" style="color:var(--accent)">Browse all MLB markets on Kalshi ↗</a>
+    </div>`;
+    return;
+  }
+
+  function marketCard(m, label) {
+    if (!m) return `<div class="stat-box"><div class="stat-lbl">${label}</div><div class="stat-val" style="font-size:13px;color:var(--muted)">No market found</div></div>`;
+    const pct = m.implied_pct;
+    const cls = pct >= 65 ? 'g' : pct >= 45 ? 'y' : 'r';
+    const yb  = m.yes_bid ? '$' + parseFloat(m.yes_bid).toFixed(2) : '—';
+    const nb  = m.no_bid  ? '$' + parseFloat(m.no_bid).toFixed(2)  : '—';
+    return `<div class="stat-box">
+      <div class="stat-lbl">${label}</div>
+      <div class="stat-val ${cls}" style="font-size:22px;margin-bottom:6px">${pct !== null ? pct+'%' : '—'}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--dim)">YES ${yb} &nbsp;·&nbsp; NO ${nb}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px">Closes ${m.close_time ? fmtTime(m.close_time) : '—'}</div>
+      <div style="margin-top:8px">
+        <a href="https://kalshi.com/markets/${m.event_ticker.toLowerCase()}/${m.event_ticker.toLowerCase().replace(/-\d{2}[a-z]{3}\d{4}.*$/,'').replace(/-/g,'-')}/${m.ticker.toLowerCase()}" target="_blank"
+           style="font-family:var(--mono);font-size:10px;color:var(--accent);text-decoration:none">
+          Trade on Kalshi ↗
+        </a>
+      </div>
+    </div>`;
+  }
+
+  const awayShort  = away.split(' ').slice(-2).join(' ');
+  const homeShort  = home.split(' ').slice(-2).join(' ');
+  const awayLabel  = awayShort + ' (Away) wins?';
+  const homeLabel  = homeShort + ' (Home) wins?';
+
+  // Implied probability bar
+  const hp = homeMarket?.implied_pct || 0;
+  const ap = awayMarket?.implied_pct || 0;
+
+  el.innerHTML = `
+    <div style="margin-bottom:14px;font-family:var(--mono);font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em">
+      🟢 Live Kalshi Markets — ${awayShort} @ ${homeShort}
+    </div>
+
+    <div class="stats-grid" style="grid-template-columns:1fr 1fr;margin-bottom:16px">
+      ${marketCard(awayMarket, awayLabel)}
+      ${marketCard(homeMarket, homeLabel)}
+    </div>
+
+    ${hp && ap ? `
+    <div class="prob-wrap">
+      <div class="prob-labels">
+        <span>${awayShort} ${ap}%</span>
+        <span>Kalshi Win Probability</span>
+        <span>${hp}% ${homeShort}</span>
+      </div>
+      <div class="prob-track"><div class="prob-fill" style="width:${hp}%"></div></div>
+    </div>` : ''}
+
+    <div style="margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--dim)">
+      Ticker: ${awayMarket?.ticker || '—'} &nbsp;/&nbsp; ${homeMarket?.ticker || '—'}
+    </div>`;
+}
+
+// ── Update switchTab to handle kalshi ─────────────────────────────────────────
+function switchTab(e, i, tab) {
+  e.stopPropagation();
+  const panel = document.getElementById(`grow-${i}`).querySelector('.row-panel');
+  panel.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  panel.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById(`tp-${tab}-${i}`).classList.add('active');
+  if (tab === 'news')     loadNewsForRow(i);
+  if (tab === 'youtube')  loadYtForRow(i);
+  if (tab === 'analysis') loadAnalysisForRow(i);
+  if (tab === 'kalshi')   loadKalshiForRow(i);
+}
+
+// ── Bet Journal ───────────────────────────────────────────────────────────────
+let allBets = [];
+let bjFilter = 'all';
+
+async function loadBetJournal() {
+  try {
+    const r = await fetch('/api/bets');
+    allBets = await r.json();
+    renderJournal();
+  } catch(e) {
+    document.getElementById('betJournalList').innerHTML = `<div class="empty">Could not load bets</div>`;
+  }
+}
+
+function renderJournal() {
+  const filtered = bjFilter === 'all' ? allBets : allBets.filter(b => b.result === bjFilter);
+  document.getElementById('betJournalCount').textContent = `${filtered.length} bets`;
+
+  // Stats
+  const settled = allBets.filter(b => b.result !== 'pending');
+  const won  = allBets.filter(b => b.result === 'won');
+  const lost = allBets.filter(b => b.result === 'lost');
+  const totalStaked  = allBets.reduce((s,b) => s + (parseFloat(b.stake) || 0), 0);
+  const totalPayout  = won.reduce((s,b)  => s + (parseFloat(b.payout) || 0), 0);
+  const totalLost    = lost.reduce((s,b) => s + (parseFloat(b.stake)  || 0), 0);
+  const netPL        = totalPayout - totalLost;
+  const winRate      = settled.length ? Math.round(won.length / settled.length * 100) : 0;
+
+  document.getElementById('bjStats').innerHTML = `
+    <div class="bj-stat"><div class="stat-lbl">Total Bets</div><div class="stat-val">${allBets.length}</div></div>
+    <div class="bj-stat"><div class="stat-lbl">Win Rate</div><div class="stat-val ${winRate>=50?'g':'r'}">${winRate}%</div></div>
+    <div class="bj-stat"><div class="stat-lbl">Won / Lost</div><div class="stat-val">${won.length} / ${lost.length}</div></div>
+    <div class="bj-stat"><div class="stat-lbl">Total Staked</div><div class="stat-val y">$${totalStaked.toFixed(0)}</div></div>
+    <div class="bj-stat"><div class="stat-lbl">Net P&L</div><div class="stat-val ${netPL>=0?'g':'r'}">${netPL>=0?'+':''}$${netPL.toFixed(0)}</div></div>
+  `;
+
+  if (!filtered.length) {
+    document.getElementById('betJournalList').innerHTML = `<div class="empty">No bets logged yet. Click "+ Log Bet" to add one.</div>`;
+    return;
+  }
+
+  document.getElementById('betJournalList').innerHTML = [...filtered].reverse().map(b => {
+    const profit = b.result === 'won'
+      ? `+$${(parseFloat(b.payout||0)).toFixed(0)}`
+      : b.result === 'lost'
+      ? `-$${(parseFloat(b.stake||0)).toFixed(0)}`
+      : 'Pending';
+    const profitColor = b.result === 'won' ? 'var(--green)' : b.result === 'lost' ? 'var(--red)' : 'var(--accent)';
+    return `<div class="bet-entry ${b.result}">
+      <div>
+        <div class="bet-game">${b.game || '—'}</div>
+        <div class="bet-pick">🎯 ${b.pick || '—'} &nbsp;·&nbsp; ${b.bet_type || 'moneyline'}</div>
+        <div class="bet-meta">
+          <span>📅 ${b.date}</span>
+          <span>Odds: ${b.odds || '—'}</span>
+          <span>Stake: $${b.stake || '—'}</span>
+          ${b.kalshi_yes ? `<span>Kalshi YES: ${b.kalshi_yes}</span>` : ''}
+          <span style="color:${profitColor};font-weight:700">${profit}</span>
+        </div>
+        ${b.notes ? `<div class="bet-notes">"${b.notes}"</div>` : ''}
+      </div>
+      <div class="bet-actions" style="flex-direction:column;align-items:flex-end;gap:6px">
+        <span class="result-badge ${b.result}">${b.result.toUpperCase()}</span>
+        <button class="btn" style="font-size:9px;padding:3px 8px" onclick="openEditModal('${b.id}')">Edit</button>
+        <button class="btn" style="font-size:9px;padding:3px 8px;border-color:var(--red);color:var(--red)" onclick="deleteBet('${b.id}')">Del</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setBJFilter(f, btn) {
+  bjFilter = f;
+  document.querySelectorAll('.filter-bar .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderJournal();
+}
+
+// ── Modals ────────────────────────────────────────────────────────────────────
+function openBetModal(prefill) {
+  document.getElementById('mDate').value  = new Date().toISOString().split('T')[0];
+  document.getElementById('mGame').value  = prefill?.game  || '';
+  document.getElementById('mPick').value  = prefill?.pick  || '';
+  document.getElementById('mOdds').value  = prefill?.odds  || '';
+  document.getElementById('mStake').value = '';
+  document.getElementById('mKalshi').value = prefill?.kalshi || '';
+  document.getElementById('mNotes').value = '';
+  document.getElementById('mResult').value = 'pending';
+  document.getElementById('betModal').style.display = 'flex';
+}
+
+function closeBetModal() {
+  document.getElementById('betModal').style.display = 'none';
+}
+
+async function saveBet() {
+  const bet = {
+    date:       document.getElementById('mDate').value,
+    bet_type:   document.getElementById('mType').value,
+    game:       document.getElementById('mGame').value,
+    pick:       document.getElementById('mPick').value,
+    odds:       document.getElementById('mOdds').value,
+    stake:      document.getElementById('mStake').value,
+    kalshi_yes: document.getElementById('mKalshi').value,
+    result:     document.getElementById('mResult').value,
+    notes:      document.getElementById('mNotes').value,
+  };
+  await fetch('/api/bets', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(bet) });
+  closeBetModal();
+  loadBetJournal();
+}
+
+function openEditModal(id) {
+  const b = allBets.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('eBetId').value   = id;
+  document.getElementById('eResult').value  = b.result;
+  document.getElementById('ePayout').value  = b.payout || '';
+  document.getElementById('eNotes').value   = b.notes  || '';
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+}
+
+async function updateBet() {
+  const data = {
+    id:     document.getElementById('eBetId').value,
+    result: document.getElementById('eResult').value,
+    payout: document.getElementById('ePayout').value,
+    notes:  document.getElementById('eNotes').value,
+  };
+  await fetch('/api/bets/update', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+  closeEditModal();
+  loadBetJournal();
+}
+
+async function deleteBet(id) {
+  if (!confirm('Delete this bet?')) return;
+  await fetch('/api/bets/delete', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+  loadBetJournal();
+}
+
+// Close modals on backdrop click
+document.addEventListener('click', e => {
+  if (e.target.id === 'betModal')  closeBetModal();
+  if (e.target.id === 'editModal') closeEditModal();
+});
+</script>
+</body>
+</html>
