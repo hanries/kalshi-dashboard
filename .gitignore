@@ -1,4 +1,17 @@
+# API keys — NEVER commit this
 .env
+
+# Bet journal — personal data, keep local
 bets.json
+
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
+
+# Mac junk
+.DS_Store
+
+# Editor folders
+.vscode/
+.idea/
