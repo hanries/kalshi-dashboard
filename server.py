@@ -853,6 +853,9 @@ def radar_scan_once(window_days=RADAR_WINDOW_DAYS, cheap_max=RADAR_CHEAP_MAX,
 
             fee = _radar_fee(entry)
             event_ticker = m.get("event_ticker", "")
+            # Kalshi web deep-link uses the SERIES ticker (the part before the
+            # first '-'), lowercased — not the full event ticker.
+            series_ticker = event_ticker.split("-")[0] if event_ticker else ""
             title = m.get("title") or m.get("yes_sub_title") or tk
             cands.append({
                 "ticker":       tk,
@@ -872,7 +875,7 @@ def radar_scan_once(window_days=RADAR_WINDOW_DAYS, cheap_max=RADAR_CHEAP_MAX,
                 "liquidity":    round(_f(m.get("liquidity_dollars")), 0),
                 "hours_to_close": _hours_to(m.get("close_time", "")),
                 "close_time":   m.get("close_time", ""),
-                "url":          f"https://kalshi.com/markets/{event_ticker.lower()}" if event_ticker
+                "url":          f"https://kalshi.com/markets/{series_ticker.lower()}" if series_ticker
                                 else "https://kalshi.com",
             })
         # Publish progress so the UI streams partial results mid-sweep.

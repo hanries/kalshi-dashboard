@@ -1101,7 +1101,7 @@ async function loadKalshiForRow(i) {
       <div style="font-family:var(--mono);font-size:11px;color:var(--dim)">YES ${yb} &nbsp;·&nbsp; NO ${nb}</div>
       <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px">Closes ${m.close_time ? fmtTime(m.close_time) : '—'}</div>
       <div style="margin-top:8px">
-        <a href="https://kalshi.com/markets/${m.event_ticker.toLowerCase()}/${m.event_ticker.toLowerCase().replace(/-\d{2}[a-z]{3}\d{4}.*$/,'').replace(/-/g,'-')}/${m.ticker.toLowerCase()}" target="_blank"
+        <a href="https://kalshi.com/markets/${(m.event_ticker||'').split('-')[0].toLowerCase()}" target="_blank"
            style="font-family:var(--mono);font-size:10px;color:var(--accent);text-decoration:none">
           Trade on Kalshi ↗
         </a>
