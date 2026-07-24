@@ -230,6 +230,54 @@ header {
 .kalshi-item { background: var(--surface2); border: 1px solid var(--border); padding: 12px 14px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; }
 .kalshi-title { font-family: var(--head); font-weight: 600; font-size: 14px; color: var(--text); }
 .kalshi-ticker { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+/* View toggle (header nav) */
+.nav-btn { font-family: var(--head); font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 6px 14px; background: none; border: 1px solid var(--border); color: var(--dim); cursor: pointer; transition: all .15s; }
+.nav-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(232,240,26,.07); }
+.nav-btn:hover { color: var(--text); }
+
+/* Radar */
+.radar-note { background: var(--surface); border: 1px solid var(--border); border-left: 2px solid var(--accent); padding: 12px 16px; font-size: 12.5px; color: var(--dim); line-height: 1.55; }
+.radar-note b { color: var(--text); }
+.radar-controls { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); padding: 14px 16px; }
+.rc-field { display: flex; flex-direction: column; gap: 4px; }
+.rc-field label { font-family: var(--mono); font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; }
+.rc-field input { width: 96px; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 12px; padding: 6px 8px; outline: none; }
+.rc-field input:focus { border-color: var(--accent); }
+.radar-status { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-left: auto; text-align: right; line-height: 1.6; }
+.radar-status .scanning { color: var(--accent); }
+
+.radar-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.radar-table th { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); cursor: pointer; user-select: none; white-space: nowrap; }
+.radar-table th:hover { color: var(--dim); }
+.radar-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.radar-table tr:hover td { background: var(--surface); }
+.rt-title { font-family: var(--head); font-weight: 600; font-size: 14px; color: var(--text); max-width: 320px; }
+.rt-title a { color: inherit; text-decoration: none; }
+.rt-title a:hover { color: var(--accent); }
+.rt-sub { font-family: var(--mono); font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+.rt-cat { display: inline-block; font-family: var(--mono); font-size: 9px; padding: 2px 6px; border: 1px solid var(--border); color: var(--dim); border-radius: 2px; white-space: nowrap; }
+.rt-cat.deadline { border-color: var(--accent); color: var(--accent); background: rgba(232,240,26,.07); }
+.rt-side { font-family: var(--mono); font-weight: 700; font-size: 11px; padding: 2px 7px; border-radius: 2px; }
+.rt-side.YES { background: rgba(26,240,160,.12); color: var(--green); }
+.rt-side.NO  { background: rgba(240,58,26,.12); color: var(--red); }
+.rt-num { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: nowrap; }
+.rt-dim { color: var(--dim); }
+.rt-warn { color: var(--red); }
+.rt-good { color: var(--green); }
+.rt-watch { background: none; border: 1px solid var(--border); color: var(--dim); font-family: var(--mono); font-size: 10px; padding: 4px 9px; cursor: pointer; transition: all .12s; white-space: nowrap; }
+.rt-watch:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Calibration panel */
+.calib { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.calib-box { background: var(--surface); border: 1px solid var(--border); padding: 12px 14px; }
+.calib-lbl { font-family: var(--mono); font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
+.calib-val { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--text); }
+.wl-item { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); padding: 10px 14px; margin-bottom: 4px; font-size: 12px; }
+.wl-status { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 2px; }
+.wl-status.watching { background: rgba(232,240,26,.1); color: var(--accent); }
+.wl-status.won { background: rgba(26,240,160,.12); color: var(--green); }
+.wl-status.lost { background: rgba(240,58,26,.12); color: var(--red); }
 </style>
 </head>
 <body>
@@ -238,6 +286,8 @@ header {
 <!-- Header -->
 <header>
   <div class="logo">MLB <span>Bet</span> Hub</div>
+  <button class="nav-btn active" id="navMLB" onclick="switchView('mlb')">⚾ MLB Hub</button>
+  <button class="nav-btn" id="navRadar" onclick="switchView('radar')">🎯 Mispriced Radar</button>
   <div class="header-date" id="hDate"></div>
   <div class="header-right">
     <span class="requests-left" id="reqLeft"></span>
@@ -255,6 +305,7 @@ header {
 <!-- Main -->
 <main class="main">
 
+ <div id="viewMLB">
   <!-- Filter bar -->
   <div class="filter-bar">
     <input class="filter-input" id="searchQ" placeholder="Search team or matchup…" oninput="filterGames()">
@@ -265,7 +316,7 @@ header {
   </div>
 
   <!-- Games / odds list -->
-  <div>
+  <div style="margin-top:16px">
     <div class="sec-hd">
       <span class="sec-label">Today's MLB Games + Sharp Lines</span>
       <span class="sec-count" id="gameCount">—</span>
@@ -275,7 +326,7 @@ header {
   </div>
 
   <!-- Bet Journal -->
-  <div>
+  <div style="margin-top:16px">
     <div class="sec-hd">
       <span class="sec-label">📒 Bet Journal</span>
       <span class="sec-count" id="betJournalCount">—</span>
@@ -291,6 +342,49 @@ header {
     </div>
     <div id="betJournalList"><div class="loading"><div class="spinner"></div>Loading bets…</div></div>
   </div>
+ </div><!-- /viewMLB -->
+
+ <!-- ══ Mispriced / Longshot Radar ══ -->
+ <div id="viewRadar" style="display:none; flex-direction:column; gap:16px;">
+  <div class="radar-note">
+    <b>Fade overconfident favorites, not exciting longshots.</b> This scans every Kalshi category for a
+    <b>cheap side priced at an extreme</b> inside a volume band — liquid enough to trust &amp; exit, thin enough to
+    still be inefficient. <b>Break-even %</b> is the true probability you'd need <i>after</i> Kalshi's fee, not the
+    headline price. You'll lose most of these bets — size each tiny, and <b>Watch</b> the ones you'd take so the
+    calibration panel can tell you (over many resolutions) whether your reads actually beat the price.
+  </div>
+
+  <div class="radar-controls">
+    <div class="rc-field"><label>Cheap side ≤ (¢)</label><input type="number" id="rCheap" value="15" min="1" max="49"></div>
+    <div class="rc-field"><label>Min 24h vol ($)</label><input type="number" id="rMinVol" value="1000" min="0" step="500"></div>
+    <div class="rc-field"><label>Max 24h vol ($)</label><input type="number" id="rMaxVol" value="250000" min="0" step="5000"></div>
+    <div class="rc-field"><label>Closing within (days)</label><input type="number" id="rDays" value="7" min="1" max="60"></div>
+    <button class="nav-btn" onclick="rescanRadar()" id="rScanBtn" style="margin-bottom:1px">↻ Rescan</button>
+    <div class="radar-status" id="radarStatus">—</div>
+  </div>
+
+  <div>
+    <div class="sec-hd">
+      <span class="sec-label">🎯 Mispriced Candidates</span>
+      <span class="sec-count" id="radarCount">—</span>
+      <div class="divider"></div>
+      <input class="filter-input" id="radarSearch" placeholder="Filter by title / category…" oninput="renderRadar()" style="width:240px">
+    </div>
+    <div style="overflow-x:auto">
+      <div id="radarTable"><div class="loading"><div class="spinner"></div>Loading radar…</div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-hd">
+      <span class="sec-label">📊 Calibration — are your reads beating the price?</span>
+      <div class="divider"></div>
+      <button class="btn" onclick="loadWatchlist()">↻ Refresh</button>
+    </div>
+    <div class="calib" id="calibStats"></div>
+    <div id="watchList"></div>
+  </div>
+ </div><!-- /viewRadar -->
 
 </main>
 
@@ -1007,7 +1101,7 @@ async function loadKalshiForRow(i) {
       <div style="font-family:var(--mono);font-size:11px;color:var(--dim)">YES ${yb} &nbsp;·&nbsp; NO ${nb}</div>
       <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px">Closes ${m.close_time ? fmtTime(m.close_time) : '—'}</div>
       <div style="margin-top:8px">
-        <a href="https://kalshi.com/markets/${m.event_ticker.toLowerCase()}/${m.event_ticker.toLowerCase().replace(/-\d{2}[a-z]{3}\d{4}.*$/,'').replace(/-/g,'-')}/${m.ticker.toLowerCase()}" target="_blank"
+        <a href="https://kalshi.com/markets/${(m.event_ticker||'').split('-')[0].toLowerCase()}" target="_blank"
            style="font-family:var(--mono);font-size:10px;color:var(--accent);text-decoration:none">
           Trade on Kalshi ↗
         </a>
@@ -1211,6 +1305,199 @@ document.addEventListener('click', e => {
   if (e.target.id === 'betModal')  closeBetModal();
   if (e.target.id === 'editModal') closeEditModal();
 });
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  Mispriced / Longshot Radar
+// ══════════════════════════════════════════════════════════════════════════════
+let radarState   = { candidates: [], scanned_at: null, scanning: false, markets_scanned: 0, error: null };
+let radarSort    = { key: 'volume_24h', dir: -1 };
+let radarPoll    = null;
+let radarLoaded  = false;
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+  {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function switchView(v) {
+  const mlb = v === 'mlb';
+  document.getElementById('viewMLB').style.display   = mlb ? 'block' : 'none';
+  document.getElementById('viewRadar').style.display = mlb ? 'none'  : 'flex';
+  document.getElementById('navMLB').classList.toggle('active', mlb);
+  document.getElementById('navRadar').classList.toggle('active', !mlb);
+  // Radar goes full width — MLB sidebars aren't relevant there.
+  document.querySelector('.sidebar-left').style.display  = mlb ? '' : 'none';
+  document.querySelector('.sidebar-right').style.display = mlb ? '' : 'none';
+  document.querySelector('.layout').style.gridTemplateColumns = mlb ? '' : '1fr';
+  if (!mlb && !radarLoaded) { radarLoaded = true; loadRadar(); loadWatchlist(); }
+}
+
+async function loadRadar() {
+  try {
+    const r = await fetch('/api/radar');
+    radarState = await r.json();
+  } catch (e) { radarState.error = 'fetch failed'; }
+  renderRadar();
+  updateRadarStatus();
+  // Poll while a sweep is in progress so results stream in when ready.
+  if (radarState.scanning && !radarPoll) {
+    radarPoll = setInterval(loadRadar, 5000);
+  } else if (!radarState.scanning && radarPoll) {
+    clearInterval(radarPoll); radarPoll = null;
+  }
+}
+
+function fmtAgo(iso) {
+  if (!iso) return 'never';
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return Math.round(s) + 's ago';
+  if (s < 3600) return Math.round(s/60) + 'm ago';
+  return Math.round(s/3600) + 'h ago';
+}
+function fmtHrs(h) {
+  if (h == null) return '—';
+  if (h < 0) return 'closing';
+  if (h < 48) return h.toFixed(1) + 'h';
+  return Math.round(h/24) + 'd';
+}
+
+function updateRadarStatus() {
+  const s = radarState;
+  const scanning = s.scanning
+    ? `<span class="scanning">● scanning… (${s.markets_scanned||0} markets)</span>`
+    : `last sweep ${fmtAgo(s.scanned_at)}`;
+  const err = s.error ? `<br><span class="rt-warn">${esc(s.error)}</span>` : '';
+  document.getElementById('radarStatus').innerHTML =
+    `${scanning}<br>${(s.candidates||[]).length} candidates · ${s.markets_scanned||0} scanned${err}`;
+  const btn = document.getElementById('rScanBtn');
+  if (btn) { btn.disabled = s.scanning; btn.textContent = s.scanning ? '⏳ Scanning…' : '↻ Rescan'; }
+}
+
+function sortRadar(key) {
+  if (radarSort.key === key) radarSort.dir *= -1;
+  else radarSort = { key, dir: -1 };
+  renderRadar();
+}
+
+function renderRadar() {
+  const q = (document.getElementById('radarSearch').value || '').toLowerCase();
+  let rows = (radarState.candidates || []).filter(c =>
+    !q || (c.title||'').toLowerCase().includes(q) || (c.category||'').toLowerCase().includes(q));
+
+  const { key, dir } = radarSort;
+  rows = rows.slice().sort((a,b) => {
+    let av = a[key], bv = b[key];
+    if (typeof av === 'string') return dir * av.localeCompare(bv);
+    return dir * (((av==null?-1e9:av)) - ((bv==null?-1e9:bv)));
+  });
+
+  document.getElementById('radarCount').textContent = `${rows.length} found`;
+  const el = document.getElementById('radarTable');
+
+  if (!rows.length) {
+    el.innerHTML = radarState.scanning
+      ? `<div class="loading"><div class="spinner"></div>First sweep running — this takes a couple minutes…</div>`
+      : `<div class="empty" style="padding:24px;color:var(--dim);font-family:var(--mono);font-size:12px">No candidates in the current band. Widen the volume band or raise the cheap-side cutoff, then Rescan.</div>`;
+    return;
+  }
+
+  const th = (label, key, hint) =>
+    `<th onclick="sortRadar('${key}')" title="${hint||''}">${label}${radarSort.key===key ? (radarSort.dir<0?' ▾':' ▴') : ''}</th>`;
+
+  el.innerHTML = `<table class="radar-table"><thead><tr>
+      ${th('Market','title')}
+      ${th('Category','category')}
+      <th title="The cheap side you would buy">Buy</th>
+      ${th('Price','entry_price','Cost of the cheap side ≈ its market-implied probability')}
+      ${th('Break-even','breakeven_pct','True win probability needed AFTER the Kalshi fee')}
+      ${th('Cost drag','cost_pct','(fee + spread) as % of your stake — friction to overcome')}
+      ${th('Spread','spread')}
+      ${th('24h Vol','volume_24h')}
+      ${th('Closes','hours_to_close')}
+      <th></th>
+    </tr></thead><tbody>${rows.map(radarRow).join('')}</tbody></table>`;
+}
+
+function radarRow(c) {
+  const costCls = c.cost_pct == null ? '' : (c.cost_pct >= 20 ? 'rt-warn' : c.cost_pct >= 10 ? '' : 'rt-good');
+  return `<tr>
+    <td class="rt-title"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a>
+      <div class="rt-sub">${esc(c.ticker)}</div></td>
+    <td><span class="rt-cat ${c.is_deadline?'deadline':''}">${esc(c.category)}${c.is_deadline?' · ⏳':''}</span></td>
+    <td><span class="rt-side ${c.side}">${c.side}</span></td>
+    <td class="rt-num">${(c.entry_price*100).toFixed(0)}¢ <span class="rt-dim">(${c.implied_pct}%)</span></td>
+    <td class="rt-num">${c.breakeven_pct}%</td>
+    <td class="rt-num ${costCls}">${c.cost_pct==null?'—':c.cost_pct+'%'}</td>
+    <td class="rt-num rt-dim">${(c.spread*100).toFixed(1)}¢</td>
+    <td class="rt-num">$${Number(c.volume_24h).toLocaleString()}</td>
+    <td class="rt-num rt-dim">${fmtHrs(c.hours_to_close)}</td>
+    <td><button class="rt-watch" onclick='watchMarket(${JSON.stringify(c.ticker)})'>+ Watch</button></td>
+  </tr>`;
+}
+
+async function rescanRadar() {
+  const body = {
+    cheap_max:   (parseFloat(document.getElementById('rCheap').value)||15) / 100,
+    min_vol:     parseFloat(document.getElementById('rMinVol').value)||0,
+    max_vol:     parseFloat(document.getElementById('rMaxVol').value)||1e12,
+    window_days: parseInt(document.getElementById('rDays').value)||14,
+  };
+  const r = await fetch('/api/radar/rescan', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const res = await r.json();
+  if (res.busy) { alert('A sweep is already running — give it a moment.'); return; }
+  radarState.scanning = true;
+  updateRadarStatus();
+  setTimeout(loadRadar, 1500);
+}
+
+async function watchMarket(ticker) {
+  const c = (radarState.candidates || []).find(x => x.ticker === ticker);
+  if (!c) return;
+  const thesis = prompt(`Watch "${c.title}"\nBuy ${c.side} @ ${(c.entry_price*100).toFixed(0)}¢ (needs ${c.breakeven_pct}% to break even)\n\nYour thesis (why is the crowd wrong?):`, '');
+  if (thesis === null) return;   // cancelled
+  await fetch('/api/radar/watch', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ ticker: c.ticker, title: c.title, category: c.category, side: c.side,
+      entry_price: c.entry_price, implied_pct: c.implied_pct, breakeven_pct: c.breakeven_pct,
+      volume_24h: c.volume_24h, thesis }) });
+  loadWatchlist();
+}
+
+async function loadWatchlist() {
+  let data = { watchlist: [], calibration: {} };
+  try { data = await (await fetch('/api/radar/watchlist')).json(); } catch (e) {}
+  const cal = data.calibration || {};
+  const box = (lbl, val, cls) => `<div class="calib-box"><div class="calib-lbl">${lbl}</div><div class="calib-val ${cls||''}">${val}</div></div>`;
+  const edge = cal.edge_pts;
+  const edgeCls = edge == null ? '' : (edge > 0 ? 'rt-good' : 'rt-warn');
+  document.getElementById('calibStats').innerHTML =
+    box('Watching', cal.watching ?? 0) +
+    box('Settled', cal.settled ?? 0) +
+    box('Won / Lost', `${cal.won ?? 0} / ${cal.lost ?? 0}`) +
+    box('Actual win %', cal.actual_win_pct == null ? '—' : cal.actual_win_pct + '%') +
+    box('Implied win %', cal.implied_win_pct == null ? '—' : cal.implied_win_pct + '%') +
+    box('Edge', edge == null ? '—' : (edge>0?'+':'') + edge + ' pts', edgeCls);
+
+  const wl = data.watchlist || [];
+  const list = document.getElementById('watchList');
+  if (!wl.length) {
+    list.innerHTML = `<div style="padding:16px;color:var(--dim);font-family:var(--mono);font-size:12px">No watched markets yet. Hit <b>+ Watch</b> on candidates you'd actually bet — resolutions get graded automatically so you learn if the edge is real.</div>`;
+    return;
+  }
+  list.innerHTML = [...wl].reverse().map(w => `
+    <div class="wl-item">
+      <div><div style="font-family:var(--head);font-weight:600;font-size:14px">${esc(w.title)}</div>
+        <div class="rt-sub" style="color:var(--muted)">${esc(w.ticker)}${w.thesis?' · '+esc(w.thesis):''}</div></div>
+      <div class="rt-num rt-dim"><span class="rt-side ${w.side}">${w.side}</span> ${w.entry_price!=null?(w.entry_price*100).toFixed(0)+'¢':''}</div>
+      <div class="rt-num rt-dim">be ${w.breakeven_pct ?? '—'}%</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="wl-status ${w.status}">${w.status}${w.result?' · '+w.result:''}</span>
+        <button class="rt-watch" onclick='unwatchMarket(${JSON.stringify(w.id)})'>✕</button>
+      </div>
+    </div>`).join('');
+}
+
+async function unwatchMarket(id) {
+  await fetch('/api/radar/unwatch', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id}) });
+  loadWatchlist();
+}
 </script>
 </body>
 </html>
