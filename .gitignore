@@ -4,6 +4,10 @@
 # Bet journal — personal data, keep local
 bets.json
 
+# Radar — cache is regenerated each sweep; log is personal watch data
+radar_cache.json
+radar_log.json
+
 # Python cache
 __pycache__/
 *.pyc

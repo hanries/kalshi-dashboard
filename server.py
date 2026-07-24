@@ -11,6 +11,9 @@ Copy .env.example to .env and fill in your keys.
 import json
 import os
 import ssl
+import math
+import time
+import threading
 import urllib.request
 import urllib.parse
 import re
@@ -721,6 +724,312 @@ def get_kalshi_odds():
     return {"error": None, "markets": markets}
 
 
+# ── Mispriced / Longshot Radar ────────────────────────────────────────────────
+# Scans ALL open Kalshi markets (every category, not just MLB) for "fade the
+# overconfident favorite" candidates: a cheap side priced at an extreme, in a
+# volume band that's liquid enough to trust/exit but thin enough to still be
+# inefficient. The Kalshi API is slow (~12s / 1000 markets) and floods the feed
+# with zero-volume auto-generated parlay markets, so the scan runs on a
+# background thread and caches results; the UI reads the cache instantly.
+
+RADAR_CACHE_FILE = "radar_cache.json"
+RADAR_LOG_FILE   = "radar_log.json"
+
+# Defaults — overridable per-scan via /api/radar/rescan query params.
+RADAR_WINDOW_DAYS = 7         # only markets closing within this many days
+RADAR_CHEAP_MAX   = 0.15      # a side priced <= this ($) is a "cheap side" candidate
+RADAR_MIN_VOL     = 1000      # min 24h volume ($): liquid enough to trust / exit
+RADAR_MAX_VOL     = 250000    # max 24h volume ($): thin enough to still be inefficient
+RADAR_REFRESH_SEC = 900       # background re-scan cadence (15 min)
+RADAR_MAX_PAGES   = 40        # safety cap so a sweep can't run forever (~40k markets)
+
+_radar_lock  = threading.Lock()
+_radar_event = threading.Event()   # set to trigger an immediate re-scan
+_radar_state = {
+    "scanned_at":      None,
+    "scanning":        False,
+    "markets_scanned": 0,
+    "pages":           0,
+    "candidates":      [],
+    "config":          {},
+    "error":           None,
+}
+
+def _f(x, d=0.0):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return d
+
+# Coarse category from ticker/event prefix + title keywords. Kalshi markets
+# carry no clean category field, so we infer one — good enough to bucket and to
+# flag the "deadline" markets where optimism bias is strongest.
+_CATEGORY_PREFIXES = [
+    ("KXMLB", "Sports · MLB"),   ("KXNBA", "Sports · NBA"),   ("KXWNBA", "Sports · WNBA"),
+    ("KXNFL", "Sports · NFL"),   ("KXNHL", "Sports · NHL"),   ("KXNCAA", "Sports · NCAA"),
+    ("KXUFC", "Sports · UFC"),   ("KXF1",  "Sports · F1"),    ("KXTENNIS", "Sports · Tennis"),
+    ("KXSOCCER", "Sports · Soccer"), ("KXEPL", "Sports · Soccer"), ("KXGOLF", "Sports · Golf"),
+    ("KXCPI", "Economics"),      ("KXFED", "Economics"),      ("KXGDP", "Economics"),
+    ("KXPAYROLL", "Economics"),  ("KXRATE", "Economics"),     ("KXINX", "Economics"),
+    ("KXBTC", "Crypto"),         ("KXETH", "Crypto"),         ("KXSOL", "Crypto"),
+    ("KXHIGH", "Weather"),       ("KXTEMP", "Weather"),       ("KXRAIN", "Weather"),
+    ("KXPRES", "Politics"),      ("KXSENATE", "Politics"),    ("KXHOUSE", "Politics"),
+]
+_TECH_KEYWORDS = ("gpt", "claude", "openai", "anthropic", "llm", "model", "release",
+                  "launch", "ship", "iphone", "tesla", "spacex", "starship", "gemini")
+_DEADLINE_RE = re.compile(
+    r"\b(by|before|on or before|release|launch|ship|announce|debut)\b", re.I)
+
+def _categorize(ticker, event_ticker, title):
+    t = (event_ticker or ticker or "").upper()
+    for pref, label in _CATEGORY_PREFIXES:
+        if t.startswith(pref):
+            return label
+    low = (title or "").lower()
+    if any(k in low for k in _TECH_KEYWORDS):
+        return "Tech / AI"
+    return "Other"
+
+def _radar_fee(price):
+    """Kalshi per-contract trading fee (per $1 notional), rounded up to the cent.
+    fee = ceil(0.07 * price * (1 - price)). Highest near 50c, tiny at extremes."""
+    return math.ceil(0.07 * price * (1.0 - price) * 100) / 100.0
+
+def _hours_to(close_iso):
+    try:
+        ct = datetime.fromisoformat(close_iso.replace("Z", "+00:00"))
+        return round((ct - datetime.now(timezone.utc)).total_seconds() / 3600, 1)
+    except Exception:
+        return None
+
+def radar_scan_once(window_days=RADAR_WINDOW_DAYS, cheap_max=RADAR_CHEAP_MAX,
+                    min_vol=RADAR_MIN_VOL, max_vol=RADAR_MAX_VOL):
+    """One sweep. Returns a state dict. Paginates markets closing inside the
+    window, skips auto-generated parlays, keeps extreme-priced candidates that
+    have a real two-sided book and sit inside the volume band."""
+    if not KALSHI_API_KEY:
+        return {"error": "no_key", "candidates": [], "markets_scanned": 0,
+                "pages": 0, "scanned_at": datetime.now(timezone.utc).isoformat(),
+                "config": {}}
+
+    now    = datetime.now(timezone.utc)
+    min_ts = int(now.timestamp())
+    max_ts = int((now + timedelta(days=window_days)).timestamp())
+
+    cursor, pages, scanned, cands = None, 0, 0, []
+    while pages < RADAR_MAX_PAGES:
+        path = (f"/trade-api/v2/markets?status=open&limit=1000"
+                f"&min_close_ts={min_ts}&max_close_ts={max_ts}")
+        if cursor:
+            path += f"&cursor={cursor}"
+        d = kalshi_fetch(path)
+        if not d:
+            break
+        ms = d.get("markets", [])
+        if not ms:
+            break
+        pages   += 1
+        scanned += len(ms)
+
+        for m in ms:
+            tk = m.get("ticker", "")
+            if tk.startswith("KXMVE"):          # skip auto-generated parlay junk
+                continue
+            v24 = _f(m.get("volume_24h_fp"))
+            if v24 < min_vol or v24 > max_vol:
+                continue
+            yb, ya = _f(m.get("yes_bid_dollars")), _f(m.get("yes_ask_dollars"))
+            nb, na = _f(m.get("no_bid_dollars")),  _f(m.get("no_ask_dollars"))
+            if not (yb > 0 and ya > 0 and nb > 0 and na > 0):
+                continue                        # need a real two-sided book
+
+            # The cheap side = the underdog you'd buy to fade the favorite.
+            if ya <= cheap_max:
+                side, entry, spread = "YES", ya, round(ya - yb, 4)
+            elif na <= cheap_max:
+                side, entry, spread = "NO", na, round(na - nb, 4)
+            else:
+                continue
+
+            fee = _radar_fee(entry)
+            event_ticker = m.get("event_ticker", "")
+            title = m.get("title") or m.get("yes_sub_title") or tk
+            cands.append({
+                "ticker":       tk,
+                "event_ticker": event_ticker,
+                "title":        title,
+                "category":     _categorize(tk, event_ticker, title),
+                "is_deadline":  bool(_DEADLINE_RE.search(title)),
+                "side":         side,                       # side you'd BUY
+                "entry_price":  round(entry, 4),            # its $ price ≈ implied prob
+                "implied_pct":  round(entry * 100, 1),      # market's odds of the cheap side
+                "spread":       spread,
+                "fee":          fee,
+                "breakeven_pct": round((entry + fee) * 100, 1),  # true prob needed to break even
+                "cost_pct":     round((fee + spread) / entry * 100, 1) if entry else None,
+                "volume_24h":   round(v24, 0),
+                "open_interest": round(_f(m.get("open_interest_fp")), 0),
+                "liquidity":    round(_f(m.get("liquidity_dollars")), 0),
+                "hours_to_close": _hours_to(m.get("close_time", "")),
+                "close_time":   m.get("close_time", ""),
+                "url":          f"https://kalshi.com/markets/{event_ticker.lower()}" if event_ticker
+                                else "https://kalshi.com",
+            })
+        # Publish progress so the UI streams partial results mid-sweep.
+        with _radar_lock:
+            _radar_state["markets_scanned"] = scanned
+            _radar_state["pages"]           = pages
+            _radar_state["candidates"]      = sorted(
+                cands, key=lambda c: (c["is_deadline"], c["volume_24h"]), reverse=True)
+
+        cursor = d.get("cursor")
+        if not cursor:
+            break
+        time.sleep(0.3)   # be gentle on the API
+
+    # Deadline candidates first (strongest edge), then by volume.
+    cands.sort(key=lambda c: (c["is_deadline"], c["volume_24h"]), reverse=True)
+    return {
+        "scanned_at":      now.isoformat(),
+        "markets_scanned": scanned,
+        "pages":           pages,
+        "candidates":      cands,
+        "config": {"window_days": window_days, "cheap_max": cheap_max,
+                   "min_vol": min_vol, "max_vol": max_vol},
+        "error":           None,
+    }
+
+def _radar_save_cache():
+    try:
+        with _radar_lock:
+            snapshot = dict(_radar_state)
+        with open(RADAR_CACHE_FILE, "w") as f:
+            json.dump(snapshot, f)
+    except Exception as e:
+        print(f"  [WARN] radar cache save: {e}")
+
+def _radar_load_cache():
+    try:
+        with open(RADAR_CACHE_FILE) as f:
+            data = json.load(f)
+        with _radar_lock:
+            _radar_state.update(data)
+            _radar_state["scanning"] = False
+        print(f"  [INFO] Radar cache loaded: {len(data.get('candidates', []))} candidates")
+    except Exception:
+        pass
+
+def _radar_loop():
+    """Background worker: scan on boot, then every RADAR_REFRESH_SEC, or whenever
+    an immediate rescan is requested via _radar_event."""
+    while True:
+        cfg = {}
+        with _radar_lock:
+            cfg = dict(_radar_state.get("_pending_cfg") or {})
+            _radar_state["_pending_cfg"] = None
+            _radar_state["scanning"] = True
+        try:
+            res = radar_scan_once(**cfg) if cfg else radar_scan_once()
+            with _radar_lock:
+                _radar_state.update(res)
+                _radar_state["scanning"] = False
+            _radar_save_cache()
+            _radar_check_watchlist()
+            n = len(res.get("candidates", []))
+            print(f"  [INFO] Radar sweep done: {res.get('markets_scanned',0)} scanned, {n} candidates")
+        except Exception as e:
+            with _radar_lock:
+                _radar_state["scanning"] = False
+                _radar_state["error"]    = str(e)
+            print(f"  [WARN] Radar sweep error: {e}")
+        _radar_event.wait(timeout=RADAR_REFRESH_SEC)
+        _radar_event.clear()
+
+def start_radar_scanner():
+    _radar_load_cache()
+    threading.Thread(target=_radar_loop, daemon=True).start()
+
+def request_radar_rescan(cfg=None):
+    with _radar_lock:
+        if _radar_state.get("scanning"):
+            return False
+        _radar_state["_pending_cfg"] = cfg or {}
+    _radar_event.set()
+    return True
+
+# ── Radar calibration log (does 6c NO actually resolve NO > 6% of the time?) ──
+def load_radar_log():
+    try:
+        with open(RADAR_LOG_FILE) as f:
+            return json.load(f)
+    except Exception:
+        return []
+
+def save_radar_log(rows):
+    with open(RADAR_LOG_FILE, "w") as f:
+        json.dump(rows, f, indent=2)
+
+def radar_watch(body):
+    log = load_radar_log()
+    if any(r.get("ticker") == body.get("ticker") and r.get("status") == "watching" for r in log):
+        return {"ok": True, "duplicate": True}
+    log.append({
+        "id":           datetime.now().strftime("%Y%m%d%H%M%S%f"),
+        "ticker":       body.get("ticker", ""),
+        "title":        body.get("title", ""),
+        "category":     body.get("category", ""),
+        "side":         body.get("side", ""),
+        "entry_price":  body.get("entry_price"),
+        "implied_pct":  body.get("implied_pct"),
+        "breakeven_pct": body.get("breakeven_pct"),
+        "volume_24h":   body.get("volume_24h"),
+        "thesis":       body.get("thesis", ""),
+        "logged_at":    datetime.now(timezone.utc).isoformat(),
+        "status":       "watching",     # watching / won / lost
+        "result":       None,
+        "resolved_at":  None,
+    })
+    save_radar_log(log)
+    return {"ok": True}
+
+def _radar_check_watchlist():
+    """Resolve any 'watching' entries whose Kalshi market has settled, recording
+    whether the cheap side you flagged actually won."""
+    log = load_radar_log()
+    changed = False
+    for e in log:
+        if e.get("status") != "watching":
+            continue
+        d = kalshi_fetch(f"/trade-api/v2/markets/{e['ticker']}")
+        m = (d or {}).get("market", {})
+        result = (m.get("result") or "").lower()   # 'yes' / 'no' once settled
+        if result in ("yes", "no"):
+            e["status"]      = "won" if (e.get("side", "").lower() == result) else "lost"
+            e["result"]      = result
+            e["resolved_at"] = datetime.now(timezone.utc).isoformat()
+            changed = True
+    if changed:
+        save_radar_log(log)
+    return log
+
+def radar_calibration(log):
+    """Summary + per-bucket calibration: did flagged cheap sides win more often
+    than their implied price said they would?"""
+    settled = [r for r in log if r.get("status") in ("won", "lost")]
+    wins    = sum(1 for r in settled if r["status"] == "won")
+    # Expected wins = sum of implied probabilities (a fair market wins exactly that often).
+    exp = sum((_f(r.get("implied_pct")) / 100.0) for r in settled)
+    return {
+        "watching":     sum(1 for r in log if r.get("status") == "watching"),
+        "settled":      len(settled),
+        "won":          wins,
+        "lost":         len(settled) - wins,
+        "actual_win_pct":   round(wins / len(settled) * 100, 1) if settled else None,
+        "implied_win_pct":  round(exp / len(settled) * 100, 1) if settled else None,
+        "edge_pts":     round((wins - exp) / len(settled) * 100, 1) if settled else None,
+    }
+
+
 # ── Bets Journal ──────────────────────────────────────────────────────────────
 def load_bets():
     try:
@@ -770,6 +1079,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/kalshi":
             print("[API] Fetching Kalshi live odds...")
             self.send_json(get_kalshi_odds())
+        elif path == "/api/radar":
+            with _radar_lock:
+                state = {k: v for k, v in _radar_state.items() if not k.startswith("_")}
+            self.send_json(state)
+        elif path == "/api/radar/watchlist":
+            log = load_radar_log()
+            self.send_json({"watchlist": log, "calibration": radar_calibration(log)})
         elif path == "/api/bets":
             self.send_json(load_bets())
         elif path == "/api/team_analysis":
@@ -847,6 +1163,25 @@ class Handler(BaseHTTPRequestHandler):
             save_bets(bets)
             self.send_json({"ok": True})
 
+        elif path == "/api/radar/rescan":
+            cfg = {}
+            for k, cast in (("window_days", int), ("cheap_max", float),
+                            ("min_vol", float), ("max_vol", float)):
+                if body.get(k) not in (None, ""):
+                    try: cfg[k] = cast(body[k])
+                    except (TypeError, ValueError): pass
+            started = request_radar_rescan(cfg)
+            self.send_json({"ok": True, "started": started,
+                            "busy": not started})
+
+        elif path == "/api/radar/watch":
+            self.send_json(radar_watch(body))
+
+        elif path == "/api/radar/unwatch":
+            log = [r for r in load_radar_log() if r.get("id") != body.get("id")]
+            save_radar_log(log)
+            self.send_json({"ok": True})
+
         else:
             self.send_response(404); self.end_headers()
 
@@ -857,6 +1192,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     detect_season()
+    start_radar_scanner()   # background sweep for mispriced-longshot candidates
     key_status = "✓ Key set" if ODDS_API_KEY != "YOUR_ODDS_API_KEY_HERE" else "✗ No key — paste into ODDS_API_KEY"
     server = HTTPServer(("localhost", PORT), Handler)
     print(f"""
